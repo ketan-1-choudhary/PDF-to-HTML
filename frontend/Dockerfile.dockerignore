@@ -1,0 +1,16 @@
+﻿node_modules
+.nuxt
+.output
+.data
+.cache
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+tests
+build_log.txt
+*.log
+Dockerfile
+Dockerfile.dockerignore
+README.md
