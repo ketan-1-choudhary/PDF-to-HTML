@@ -54,9 +54,9 @@ const defaults: Omit<AppConfig, 'splitterImageUri' | 'converterImageUri' | 'fron
   splitterImageTag: 'splitter',
   converterImageTag: 'con',
   frontendImageTag: 'frontend',
-  splitterDesiredCount: 0,
-  converterDesiredCount: 0,
-  frontendDesiredCount: 0,
+  splitterDesiredCount: 1,
+  converterDesiredCount: 1,
+  frontendDesiredCount: 1,
   frontendContainerPort: 3000,
   bedrockModelId: 'us.anthropic.claude-opus-5-5',
 };

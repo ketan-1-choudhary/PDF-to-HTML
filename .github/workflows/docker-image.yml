@@ -389,7 +389,6 @@ jobs:
 
           npx cdk deploy "$STACK_NAME" \
             --require-approval never \
-            --no-rollback \
             --outputs-file "$RUNNER_TEMP/cdk-outputs.json"
 
       - name: Add deployment summary
