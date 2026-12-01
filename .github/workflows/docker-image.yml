@@ -79,6 +79,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          role-skip-session-tagging: true
 
       - name: Log in to Amazon ECR
         if: github.event_name == 'push'
@@ -142,6 +143,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          role-skip-session-tagging: true
 
       - name: Log in to Amazon ECR
         if: github.event_name == 'push'
@@ -205,6 +207,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          role-skip-session-tagging: true
 
       - name: Log in to Amazon ECR
         if: github.event_name == 'push'
@@ -265,6 +268,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          role-skip-session-tagging: true
 
       - uses: actions/setup-node@v4
         with:
