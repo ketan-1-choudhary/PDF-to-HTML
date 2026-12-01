@@ -67,7 +67,7 @@ jobs:
         env:
           AWS_REGION: ${{ vars.AWS_REGION }}
           AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
-          ECR_REPOSITORY: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo-frontend' }}
+          ECR_REPOSITORY: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-frontend-repo' }}
         run: |
           test -n "$AWS_REGION"
           test -n "$AWS_ROLE_ARN"
@@ -94,7 +94,7 @@ jobs:
         id: push-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo-frontend' }}
+          ECR_REPOSITORY: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-frontend-repo' }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
           image="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
@@ -131,7 +131,7 @@ jobs:
         env:
           AWS_REGION: ${{ vars.AWS_REGION }}
           AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
-          ECR_REPOSITORY: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
+          ECR_REPOSITORY: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-splitter-repo' }}
         run: |
           test -n "$AWS_REGION"
           test -n "$AWS_ROLE_ARN"
@@ -158,7 +158,7 @@ jobs:
         id: push-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
+          ECR_REPOSITORY: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-splitter-repo' }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
           image="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
@@ -195,7 +195,7 @@ jobs:
         env:
           AWS_REGION: ${{ vars.AWS_REGION }}
           AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
-          ECR_REPOSITORY: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo-converter' }}
+          ECR_REPOSITORY: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
         run: |
           test -n "$AWS_REGION"
           test -n "$AWS_ROLE_ARN"
@@ -222,7 +222,7 @@ jobs:
         id: push-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo-converter' }}
+          ECR_REPOSITORY: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
           image="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
@@ -289,9 +289,9 @@ jobs:
           SPLIT_QUEUE_NAME: ${{ vars.SPLIT_QUEUE_NAME }}
           CONVERSION_QUEUE_NAME: ${{ vars.CONVERSION_QUEUE_NAME }}
           DDB_TABLE_NAME: ${{ vars.DDB_TABLE_NAME }}
-          SPLITTER_ECR_REPOSITORY_NAME: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
-          CONVERTER_ECR_REPOSITORY_NAME: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo-converter' }}
-          FRONTEND_ECR_REPOSITORY_NAME: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo-frontend' }}
+          SPLITTER_ECR_REPOSITORY_NAME: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-splitter-repo' }}
+          CONVERTER_ECR_REPOSITORY_NAME: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
+          FRONTEND_ECR_REPOSITORY_NAME: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-frontend-repo' }}
           ECS_CLUSTER_NAME: ${{ vars.ECS_CLUSTER_NAME }}
           SPLITTER_TASK_FAMILY: ${{ vars.SPLITTER_TASK_FAMILY }}
           CONVERTER_TASK_FAMILY: ${{ vars.CONVERTER_TASK_FAMILY }}
