@@ -316,6 +316,17 @@ jobs:
         run: |
           set -euo pipefail
 
+          # GitHub variables override these defaults. The shell needs concrete names
+          # before CDK starts because it queries ECS and passes the stack name to CDK.
+          export STACK_NAME="${STACK_NAME:-test-pdf-to-html-stack}"
+          export ECS_CLUSTER_NAME="${ECS_CLUSTER_NAME:-test-pdf-to-html-cluster}"
+          export SPLITTER_SERVICE_NAME="${SPLITTER_SERVICE_NAME:-test-splitter-service}"
+          export CONVERTER_SERVICE_NAME="${CONVERTER_SERVICE_NAME:-test-converter-service}"
+          export FRONTEND_SERVICE_NAME="${FRONTEND_SERVICE_NAME:-test-frontend-service}"
+          export SPLITTER_CONTAINER_NAME="${SPLITTER_CONTAINER_NAME:-test-splitter-container}"
+          export CONVERTER_CONTAINER_NAME="${CONVERTER_CONTAINER_NAME:-test-converter-container}"
+          export FRONTEND_CONTAINER_NAME="${FRONTEND_CONTAINER_NAME:-test-frontend-container}"
+
           current_service_image() {
             local service_name="$1"
             local container_name="$2"
