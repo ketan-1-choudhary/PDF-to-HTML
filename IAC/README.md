@@ -1,7 +1,10 @@
 # PDF worker infrastructure
 
-This CDK app creates one stack with an S3 bucket, two SQS queues, a DynamoDB
-table, three ECR repositories, an ECS cluster, and three Fargate services. The
+This CDK app creates a foundation stack and three independently deployable
+service stacks. The foundation owns the S3 bucket, two SQS queues, DynamoDB
+table, three ECR repositories, ECS cluster, VPC lookup, and shared security
+group. Splitter, converter, and frontend each have their own task definition and
+Fargate service stack. The
 table uses `user_id` as its partition key and `type` as its sort key, as required
 by the workers. The existing default VPC is looked up in the configured region;
 tasks use public subnets and public IPs, with no inbound security-group rules.
@@ -23,7 +26,7 @@ commands in PowerShell from this directory.
    npx.cmd cdk bootstrap aws://ACCOUNT_ID/REGION
    npx.cmd cdk synth
    npx.cmd cdk diff
-   npx.cmd cdk deploy
+   npx.cmd cdk deploy test-pdf-to-html-stack-foundation
    ```
 
    The default VPC lookup requires AWS credentials and is cached in
@@ -34,14 +37,20 @@ commands in PowerShell from this directory.
    role. Other GitHub variables are optional because `lib/config.ts` contains
    committed defaults. The role needs ECR push/read access and CDK CloudFormation
    deployment permissions.
-4. On a push to `main`, the image workflow builds only the changed service.
-   It pushes an immutable `sha-<commit>` tag, resolves the ECR digest, and passes
-   that digest to `cdk deploy`. CDK registers the new task-definition revision
-   and updates only the changed service. Current digest references for unchanged
-   services are preserved before deployment.
+4. On a push to `main`, the workflow first deploys the foundation stack. It then
+   builds only the changed service, pushes an immutable `sha-<commit>` tag,
+   resolves the ECR digest, and deploys only that service stack. An unchanged
+   service stack is not synthesized/deployed as part of that image release.
 5. For local deployment, the committed regular image tags are used. To deploy an
    exact image, set the corresponding `*_IMAGE_URI` environment variable to an
-   ECR digest URI such as `repository@sha256:...`, then run `npx.cmd cdk deploy`.
+   ECR digest URI such as `repository@sha256:...`, then deploy the specific stack:
+
+   ```powershell
+   npx.cmd cdk deploy test-pdf-to-html-stack-foundation
+   npx.cmd cdk deploy test-pdf-to-html-stack-splitter
+   npx.cmd cdk deploy test-pdf-to-html-stack-converter
+   npx.cmd cdk deploy test-pdf-to-html-stack-frontend
+   ```
 
 ## Configuration sources
 
@@ -82,14 +91,23 @@ Optional worker tuning values that the code already supplies defaults for, such
 as `SDK_MAX_BUFFER_BYTES` and `MIN_DESIGN_PAGE_FREQUENCY`, only need to be added
 to the task environment when the defaults must be overridden.
 
-ECS services use the deployment circuit breaker without automatic rollback.
-CloudFormation rollback is also disabled for image deployments, so a failed task
-is visible instead of being silently replaced by the previous revision. The old
-task-definition revision remains available for an explicit manual rollback.
+ECS services use the deployment circuit breaker without automatic rollback, so a
+failed application rollout remains visible. CloudFormation rollback remains
+enabled for safe infrastructure resource recovery.
 
-The workflow does not store image digests in Git or GitHub between runs. Before
-each CDK deployment it reads the image from each unchanged ECS service's active
-task definition. A new digest replaces only the service whose folder changed.
+The workflow receives each digest directly from that service's build job. It does
+not query ECS or inspect another service's task definition. A service-stack-only
+change triggers a fresh image build for the corresponding service before that
+stack is deployed, keeping the pipeline deterministic and simple.
+
+## Migrating the existing monolithic stack
+
+The deployed `test-pdf-to-html-stack` currently owns existing resources. The new
+foundation and service stacks cannot create same-named resources until ownership
+is migrated. Use a reviewed CloudFormation resource-import/retain migration, or
+recreate the environment during a planned maintenance window. Do not blindly run
+the split-stack deployment against the existing monolithic stack: CloudFormation
+will report name conflicts or replacement attempts.
 
 The split queue receives jobs from an external producer; this stack does not
 create one. The splitter expects an existing parent DynamoDB item for each job.
