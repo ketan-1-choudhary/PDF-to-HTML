@@ -9,7 +9,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { Construct, IConstruct } from 'constructs';
 import { AppConfig } from './config';
 
-export interface SplitterStackProps extends cdk.StackProps {
+export interface AnalyserStackProps extends cdk.StackProps {
   config: AppConfig;
   bucket: s3.IBucket;
   table: dynamodb.ITableV2;
@@ -21,8 +21,8 @@ export interface SplitterStackProps extends cdk.StackProps {
   securityGroup: ec2.ISecurityGroup;
 }
 
-export class SplitterStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props: SplitterStackProps) {
+export class AnalyserStack extends cdk.Stack {
+  constructor(scope: Construct, id: string, props: AnalyserStackProps) {
     super(scope, id, props);
     const config = props.config;
 
@@ -34,20 +34,20 @@ export class SplitterStack extends cdk.Stack {
       },
     });
 
-    const task = new ecs.FargateTaskDefinition(this, 'SplitterTask', {
-      family: config.splitterTaskFamily,
+    const task = new ecs.FargateTaskDefinition(this, 'AnalyserTask', {
+      family: config.analyserTaskFamily,
       cpu: 2048,
       memoryLimitMiB: 4096,
     });
 
-    if (config.splitterImageUri) {
+    if (config.analyserImageUri) {
       props.repository.grantPull(task.obtainExecutionRole());
     }
-    task.addContainer(config.splitterContainerName, {
-      image: config.splitterImageUri
-        ? ecs.ContainerImage.fromRegistry(config.splitterImageUri)
-        : ecs.ContainerImage.fromEcrRepository(props.repository, config.splitterImageTag),
-      logging: ecs.LogDrivers.awsLogs({ streamPrefix: 'splitter' }),
+    task.addContainer(config.analyserContainerName, {
+      image: config.analyserImageUri
+        ? ecs.ContainerImage.fromRegistry(config.analyserImageUri)
+        : ecs.ContainerImage.fromEcrRepository(props.repository, config.analyserImageTag),
+      logging: ecs.LogDrivers.awsLogs({ streamPrefix: 'analyser' }),
       environment: {
         AWS_REGION: this.region,
         DDB_TABLE_NAME: props.table.tableName,
@@ -70,11 +70,11 @@ export class SplitterStack extends cdk.Stack {
 
     // The circuit breaker reports a failed rollout without automatically restoring
     // the previous task definition, making the failed image visible for diagnosis.
-    new ecs.FargateService(this, 'SplitterService', {
-      serviceName: config.splitterServiceName,
+    new ecs.FargateService(this, 'AnalyserService', {
+      serviceName: config.analyserServiceName,
       cluster: props.cluster,
       taskDefinition: task,
-      desiredCount: config.splitterDesiredCount,
+      desiredCount: config.analyserDesiredCount,
       minHealthyPercent: 100,
       maxHealthyPercent: 200,
       circuitBreaker: { enable: true, rollback: false },

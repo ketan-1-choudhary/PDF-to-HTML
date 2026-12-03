@@ -17,7 +17,7 @@ export class FoundationStack extends cdk.Stack {
   public readonly splitQueue: sqs.Queue;
   public readonly conversionQueue: sqs.Queue;
   public readonly table: dynamodb.TableV2;
-  public readonly splitterRepository: ecr.Repository;
+  public readonly analyserRepository: ecr.Repository;
   public readonly converterRepository: ecr.Repository;
   public readonly frontendRepository: ecr.Repository;
   public readonly vpc: ec2.IVpc;
@@ -61,8 +61,8 @@ export class FoundationStack extends cdk.Stack {
     });
 
     // Independent repositories let each service retain its own release history.
-    this.splitterRepository = new ecr.Repository(this, 'SplitterRepository', {
-      repositoryName: config.splitterRepositoryName,
+    this.analyserRepository = new ecr.Repository(this, 'AnalyserRepository', {
+      repositoryName: config.analyserRepositoryName,
       imageScanOnPush: true,
     });
     this.converterRepository = new ecr.Repository(this, 'ConverterRepository', {
@@ -74,7 +74,7 @@ export class FoundationStack extends cdk.Stack {
       imageScanOnPush: true,
     });
     for (const repository of [
-      this.splitterRepository,
+      this.analyserRepository,
       this.converterRepository,
       this.frontendRepository,
     ]) {
@@ -103,8 +103,8 @@ export class FoundationStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'TableName', { value: this.table.tableName });
     new cdk.CfnOutput(this, 'SplitQueueUrl', { value: this.splitQueue.queueUrl });
     new cdk.CfnOutput(this, 'ConversionQueueUrl', { value: this.conversionQueue.queueUrl });
-    new cdk.CfnOutput(this, 'SplitterRepositoryUri', {
-      value: this.splitterRepository.repositoryUri,
+    new cdk.CfnOutput(this, 'AnalyserRepositoryUri', {
+      value: this.analyserRepository.repositoryUri,
     });
     new cdk.CfnOutput(this, 'ConverterRepositoryUri', {
       value: this.converterRepository.repositoryUri,

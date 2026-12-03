@@ -5,7 +5,7 @@ from botocore.exceptions import ClientError
 from pypdf import PdfReader, PdfWriter
 
 
-class Splitter:
+class Analyser:
     def __init__(self, s3, dynamodb, table_name):
         self.s3 = s3
         self.dynamodb = dynamodb

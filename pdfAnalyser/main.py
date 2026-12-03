@@ -10,7 +10,7 @@ from urllib.parse import unquote
 import boto3
 
 from profiler import Profiler
-from splitter import Splitter
+from analyser import Analyser
 
 
 def parse_job(job):
@@ -36,7 +36,7 @@ async def process_job(job, s3, dynamodb, sqs, table_name, output_queue):
     with tempfile.TemporaryDirectory(prefix="book-job-") as directory:
         pdf_path = Path(directory) / "original.pdf"
         s3.download_file(bucket, original_key, str(pdf_path))
-        keys = Splitter(s3, dynamodb, table_name).pdf_split(
+        keys = Analyser(s3, dynamodb, table_name).pdf_split(
             pdf_path, bucket, user_id, pdf_id, pdf_name)
         profiler = Profiler(s3)
         state = await profiler.profile(

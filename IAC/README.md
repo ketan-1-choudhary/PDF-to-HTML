@@ -3,7 +3,7 @@
 This CDK app creates a foundation stack and three independently deployable
 service stacks. The foundation owns the S3 bucket, two SQS queues, DynamoDB
 table, three ECR repositories, ECS cluster, VPC lookup, and shared security
-group. Splitter, converter, and frontend each have their own task definition and
+group. Analyser, converter, and frontend each have their own task definition and
 Fargate service stack. The
 table uses `user_id` as its partition key and `type` as its sort key, as required
 by the workers. The existing default VPC is looked up in the configured region;
@@ -47,7 +47,7 @@ commands in PowerShell from this directory.
 
    ```powershell
    npx.cmd cdk deploy test-pdf-to-html-stack-foundation
-   npx.cmd cdk deploy test-pdf-to-html-stack-splitter
+   npx.cmd cdk deploy test-pdf-to-html-stack-analyser
    npx.cmd cdk deploy test-pdf-to-html-stack-converter
    npx.cmd cdk deploy test-pdf-to-html-stack-frontend
    ```
@@ -110,7 +110,7 @@ the split-stack deployment against the existing monolithic stack: CloudFormation
 will report name conflicts or replacement attempts.
 
 The split queue receives jobs from an external producer; this stack does not
-create one. The splitter expects an existing parent DynamoDB item for each job.
+create one. The analyser expects an existing parent DynamoDB item for each job.
 The queues are standard queues, which can deliver messages more than once or out
 of order. A single converter task reduces concurrency but does not guarantee
 per-document ordering.

@@ -50,7 +50,7 @@ jobs:
         env:
           AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
           STACK_NAME: ${{ vars.STACK_NAME || 'test-pdf-to-html-stack' }}
-          SPLITTER_ECR_REPOSITORY_NAME: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-splitter-repo' }}
+          ANALYSER_ECR_REPOSITORY_NAME: ${{ vars.ANALYSER_ECR_REPOSITORY_NAME || 'test-pdf-analyser-repo' }}
           CONVERTER_ECR_REPOSITORY_NAME: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
           FRONTEND_ECR_REPOSITORY_NAME: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-frontend-repo' }}
         run: npx cdk deploy "${STACK_NAME}-foundation" --require-approval never
@@ -75,7 +75,7 @@ jobs:
               - 'IAC/lib/frontend-stack.ts'
             analyser:
               - 'pdfAnalyser/**'
-              - 'IAC/lib/splitter-stack.ts'
+              - 'IAC/lib/analyser-stack.ts'
             converter:
               - 'pdfConverter/**'
               - 'IAC/lib/converter-stack.ts'
@@ -152,7 +152,7 @@ jobs:
           FRONTEND_IMAGE_URI: ${{ steps.image.outputs.uri }}
           AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
           STACK_NAME: ${{ vars.STACK_NAME || 'test-pdf-to-html-stack' }}
-        run: npx cdk deploy "${STACK_NAME}-frontend" --require-approval never
+        run: npx cdk deploy "${STACK_NAME}-frontend" --exclusively --require-approval never
 
   analyser:
     needs: [deploy-foundation, detect-changes]
@@ -189,7 +189,7 @@ jobs:
         id: image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: ${{ vars.SPLITTER_ECR_REPOSITORY_NAME || 'test-pdf-splitter-repo' }}
+          ECR_REPOSITORY: ${{ vars.ANALYSER_ECR_REPOSITORY_NAME || 'test-pdf-analyser-repo' }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
           docker tag "pdf-analyser:${IMAGE_TAG}" "${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
@@ -213,10 +213,10 @@ jobs:
         if: github.event_name == 'push'
         working-directory: IAC
         env:
-          SPLITTER_IMAGE_URI: ${{ steps.image.outputs.uri }}
+          ANALYSER_IMAGE_URI: ${{ steps.image.outputs.uri }}
           AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
           STACK_NAME: ${{ vars.STACK_NAME || 'test-pdf-to-html-stack' }}
-        run: npx cdk deploy "${STACK_NAME}-splitter" --require-approval never
+        run: npx cdk deploy "${STACK_NAME}-analyser" --exclusively --require-approval never
 
   converter:
     needs: [deploy-foundation, detect-changes]
@@ -280,4 +280,4 @@ jobs:
           CONVERTER_IMAGE_URI: ${{ steps.image.outputs.uri }}
           AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
           STACK_NAME: ${{ vars.STACK_NAME || 'test-pdf-to-html-stack' }}
-        run: npx cdk deploy "${STACK_NAME}-converter" --require-approval never
+        run: npx cdk deploy "${STACK_NAME}-converter" --exclusively --require-approval never

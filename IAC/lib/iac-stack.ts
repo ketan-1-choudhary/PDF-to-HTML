@@ -3,11 +3,11 @@ import { AppConfig } from './config';
 import { ConverterStack } from './converter-stack';
 import { FoundationStack } from './foundation-stack';
 import { FrontendStack } from './frontend-stack';
-import { SplitterStack } from './splitter-stack';
+import { AnalyserStack } from './analyser-stack';
 
 export interface IacStacks {
   foundation: FoundationStack;
-  splitter: SplitterStack;
+  analyser: AnalyserStack;
   converter: ConverterStack;
   frontend: FrontendStack;
 }
@@ -23,13 +23,13 @@ export function createIacStacks(
   });
   const common = { config, env };
 
-  const splitter = new SplitterStack(app, `${config.stackName}-splitter`, {
+  const analyser = new AnalyserStack(app, `${config.stackName}-analyser`, {
     ...common,
     bucket: foundation.bucket,
     table: foundation.table,
     splitQueue: foundation.splitQueue,
     conversionQueue: foundation.conversionQueue,
-    repository: foundation.splitterRepository,
+    repository: foundation.analyserRepository,
     vpc: foundation.vpc,
     cluster: foundation.cluster,
     securityGroup: foundation.securityGroup,
@@ -57,5 +57,5 @@ export function createIacStacks(
 
   // CDK receives these dependencies from imported construct references and
   // generates cross-stack CloudFormation exports/imports automatically.
-  return { foundation, splitter, converter, frontend };
+  return { foundation, analyser, converter, frontend };
 }
