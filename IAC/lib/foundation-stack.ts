@@ -27,11 +27,14 @@ export class FoundationStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: FoundationStackProps) {
     super(scope, id, props);
 
-    // Foundation resources are intentionally owned by this stack and are deleted
-    // with it. This is destructive for data stores and images and must be reviewed.
+    // Recreate disposable infrastructure after stack removal, but retain data stores.
     cdk.Aspects.of(this).add({
       visit(node: IConstruct) {
-        if (node instanceof cdk.CfnResource) {
+        if (
+          node instanceof cdk.CfnResource
+          && node.cfnResourceType !== 'AWS::S3::Bucket'
+          && node.cfnResourceType !== 'AWS::DynamoDB::GlobalTable'
+        ) {
           node.applyRemovalPolicy(cdk.RemovalPolicy.DESTROY);
         }
       },
@@ -44,6 +47,7 @@ export class FoundationStack extends cdk.Stack {
       versioned: false,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
     this.splitQueue = new sqs.Queue(this, 'SplitQueue', {
@@ -58,6 +62,7 @@ export class FoundationStack extends cdk.Stack {
       tableName: config.tableName,
       partitionKey: { name: 'user_id', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'type', type: dynamodb.AttributeType.STRING },
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
     // Independent repositories let each service retain its own release history.

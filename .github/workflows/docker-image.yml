@@ -22,42 +22,7 @@ permissions:
   contents: read
 
 jobs:
-  deploy-foundation:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-${{ github.workflow }}-${{ github.ref }}-foundation
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
-          role-skip-session-tagging: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: IAC/package-lock.json
-      - run: npm ci
-        working-directory: IAC
-      - name: Deploy foundation stack
-        working-directory: IAC
-        env:
-          AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
-          STACK_NAME: ${{ vars.STACK_NAME || 'test-pdf-to-html-stack' }}
-          ANALYSER_ECR_REPOSITORY_NAME: ${{ vars.ANALYSER_ECR_REPOSITORY_NAME || 'test-pdf-analyser-repo' }}
-          CONVERTER_ECR_REPOSITORY_NAME: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
-          FRONTEND_ECR_REPOSITORY_NAME: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-frontend-repo' }}
-        run: npx cdk deploy "${STACK_NAME}-foundation" --require-approval never
-
   detect-changes:
-    needs: deploy-foundation
-    if: always()
     runs-on: ubuntu-latest
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -90,10 +55,64 @@ jobs:
               - 'IAC/cdk.context.json'
               - 'IAC/tsconfig.json'
 
+  test-iac:
+    needs: detect-changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: IAC/package-lock.json
+      - run: npm ci
+        working-directory: IAC
+      - name: Type-check CDK
+        working-directory: IAC
+        run: npm run build
+      - name: Run CDK unit tests
+        working-directory: IAC
+        run: npm test -- --runInBand
+
+  deploy-foundation:
+    needs: [detect-changes, test-iac]
+    if: github.event_name == 'push' && needs.test-iac.result == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-${{ github.workflow }}-${{ github.ref }}-foundation
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+          role-skip-session-tagging: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: IAC/package-lock.json
+      - run: npm ci
+        working-directory: IAC
+      - name: Deploy foundation stack
+        working-directory: IAC
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+          STACK_NAME: ${{ vars.STACK_NAME || 'test-pdf-to-html-stack' }}
+          ANALYSER_ECR_REPOSITORY_NAME: ${{ vars.ANALYSER_ECR_REPOSITORY_NAME || 'test-pdf-analyser-repo' }}
+          CONVERTER_ECR_REPOSITORY_NAME: ${{ vars.CONVERTER_ECR_REPOSITORY_NAME || 'test-pdf-to-html-repo' }}
+          FRONTEND_ECR_REPOSITORY_NAME: ${{ vars.FRONTEND_ECR_REPOSITORY_NAME || 'test-pdf-to-html-frontend-repo' }}
+        run: npx cdk deploy "${STACK_NAME}-foundation" --require-approval never
+
   frontend:
-    needs: [deploy-foundation, detect-changes]
+    needs: [deploy-foundation, detect-changes, test-iac]
     if: >-
       always() &&
+      needs.test-iac.result == 'success' &&
       (needs.deploy-foundation.result == 'success' ||
        github.event_name == 'pull_request') &&
       (needs.detect-changes.outputs.frontend == 'true' ||
@@ -155,9 +174,10 @@ jobs:
         run: npx cdk deploy "${STACK_NAME}-frontend" --exclusively --require-approval never
 
   analyser:
-    needs: [deploy-foundation, detect-changes]
+    needs: [deploy-foundation, detect-changes, test-iac]
     if: >-
       always() &&
+      needs.test-iac.result == 'success' &&
       (needs.deploy-foundation.result == 'success' ||
        github.event_name == 'pull_request') &&
       (needs.detect-changes.outputs.analyser == 'true' ||
@@ -219,9 +239,10 @@ jobs:
         run: npx cdk deploy "${STACK_NAME}-analyser" --exclusively --require-approval never
 
   converter:
-    needs: [deploy-foundation, detect-changes]
+    needs: [deploy-foundation, detect-changes, test-iac]
     if: >-
       always() &&
+      needs.test-iac.result == 'success' &&
       (needs.deploy-foundation.result == 'success' ||
        github.event_name == 'pull_request') &&
       (needs.detect-changes.outputs.converter == 'true' ||

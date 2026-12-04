@@ -117,12 +117,11 @@ per-document ordering.
 
 ## Removal
 
-Stack-owned CloudFormation resources use the `DESTROY` removal policy, including
-on replacement. Deleting the stack or replacing resources can permanently delete
-table data, queued messages, and logs. S3 buckets and ECR repositories must be
-emptied first or CloudFormation deletion can fail; this stack does not
-automatically delete their contents. The existing default VPC is not owned by
-this stack and is not deleted.
+S3 buckets and DynamoDB tables use the `RETAIN` removal policy, so stack deletion
+or resource replacement leaves those data stores in AWS. Other stack-owned
+resources use `DESTROY`. Retained resources must be managed or deleted manually
+after reviewing their contents. The existing default VPC is not owned by this
+stack and is not deleted.
 
 ## Validation
 
